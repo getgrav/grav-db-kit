@@ -91,6 +91,24 @@ final class LeaseTest extends TestCase
     }
 
     /**
+     * MySQL counts changed rows, not matched ones, so a renew that writes the
+     * expiry already stored (twice in one second) changes nothing. The lease is
+     * still ours and must stay held, or the release that follows does nothing.
+     */
+    public function testRenewingTwiceInOneSecondKeepsTheLease(): void
+    {
+        $lease = $this->lease();
+        $lease->acquire('drain', 60);
+
+        $this->clock->advance(10);
+        self::assertTrue($lease->renew('drain', 60));
+        self::assertTrue($lease->renew('drain', 60), 'same expiry again, still ours');
+
+        $lease->release('drain');
+        self::assertSame(0, (int)$this->db->fetchValue('SELECT COUNT(*) FROM kit_locks'), 'release still lets go');
+    }
+
+    /**
      * Two leases taken by one process must not share an owner, or the second
      * release deletes the first's row (KahunaCart's split-refund case).
      */
