@@ -1,3 +1,9 @@
+# v1.0.8
+## 12/10/2026
+
+1. [](#bugfix)
+    * `Lease::renew()` on MySQL and MariaDB returned false when the lease was renewed twice in the same second, because the server counts changed rows and the second write stored the same expiry. The lease was then forgotten, so the following `release()` did nothing and the row stayed until it expired. A renew that changes nothing now checks the row is still ours and keeps the lease
+
 # v1.0.7
 ## 11/16/2026
 
